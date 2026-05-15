@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PXL Handshake</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+      .container {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 24px;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-bottom: 12px;
+        color: #555;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .card h3 {
+        font-size: 16px;
+        margin-bottom: 12px;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+      button {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: 8px;
+        transition: opacity 0.2s;
+      }
+      button:hover {
+        opacity: 0.85;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: #2563eb;
+        color: white;
+      }
+      .btn-secondary {
+        background: #e5e7eb;
+        color: #333;
+      }
+      .btn-success {
+        background: #16a34a;
+        color: white;
+      }
+      .btn-danger {
+        background: #dc2626;
+        color: white;
+      }
+      .btn-warning {
+        background: #f59e0b;
+        color: white;
+      }
+      .alert {
+        padding: 10px 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        font-size: 13px;
+      }
+      .alert-info {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .alert-error {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .alert-success {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .alert-warning {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .hidden {
+        display: none;
+      }
+      .qr-display {
+        text-align: center;
+        padding: 20px;
+        background: #fafafa;
+        border-radius: 8px;
+        margin: 12px 0;
+      }
+      .qr-display code {
+        display: block;
+        font-size: 11px;
+        word-break: break-all;
+        margin-top: 8px;
+        color: #666;
+      }
+      .qr-timer {
+        font-size: 24px;
+        font-weight: 700;
+        color: #dc2626;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .badge-primary {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .badge-secondary {
+        background: #f3f4f6;
+        color: #6b7280;
+      }
+      .handshake-item {
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .handshake-item:last-child {
+        border-bottom: none;
+      }
+      .status-bar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .status-item {
+        font-size: 12px;
+        color: #666;
+      }
+      #log {
+        font-family: monospace;
+        font-size: 11px;
+        background: #1a1a2e;
+        color: #0f0;
+        padding: 12px;
+        border-radius: 8px;
+        max-height: 200px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .shortcut-note {
+        font-size: 11px;
+        color: #9ca3af;
+        font-style: italic;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>PXL Handshake</h1>
+      <h2>Proof of Concept</h2>
+
+      <div id="view-register" class="card">
+        <h3>1. Account aanmaken</h3>
+        <input id="reg-name" placeholder="Naam" />
+        <input id="reg-email" type="email" placeholder="E-mailadres" />
+        <input id="reg-password" type="password" placeholder="Wachtwoord" />
+        <button class="btn-primary" onclick="registerAccount()">
+          Account aanmaken
+        </button>
+        <div id="reg-msg"></div>
+      </div>
+
+      <div id="view-passkey-setup" class="card hidden">
+        <h3>2. Passkey registreren op dit apparaat</h3>
+        <p style="font-size: 13px; color: #666; margin-bottom: 12px">
+          Koppel dit apparaat aan je account met biometrie (vingerafdruk / Face
+          ID) of PIN.
+        </p>
+        <input id="pk-email" type="email" placeholder="E-mailadres" />
+        <input id="pk-password" type="password" placeholder="Wachtwoord" />
+        <button class="btn-primary" onclick="registerPasskey()">
+          Passkey registreren
+        </button>
+        <div id="pk-msg"></div>
+        <p class="shortcut-note">
+          SHORTCUT: Server slaat credential op maar verifieert attestation niet
+          cryptografisch.
+        </p>
+      </div>
+
+      <div id="view-login" class="card hidden">
+        <h3>3. Inloggen met Passkey</h3>
+        <button class="btn-success" onclick="loginWebAuthn()">
+          Inloggen met Passkey
+        </button>
+        <div id="login-msg"></div>
+        <p class="shortcut-note">
+          SHORTCUT: Server verifieert signature niet, controleert alleen
+          credential ID.
+        </p>
+      </div>
+
+      <div id="view-dashboard" class="hidden">
+        <div class="card">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <h3>Dashboard</h3>
+            <button
+              class="btn-secondary"
+              style="width: auto; padding: 6px 12px"
+              onclick="logout()"
+            >
+              Uitloggen
+            </button>
+          </div>
+          <div class="status-bar" style="margin-top: 8px">
+            <span class="status-item"> <span id="dash-name"></span></span>
+            <span class="status-item"> <span id="dash-email"></span></span>
+          </div>
+          <div class="status-bar">
+            <span id="dash-device-badge"></span>
+            <span id="dash-primary-badge"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>QR Code Genereren</h3>
+          <div id="qr-no-primary" class="alert alert-warning hidden">
+            Je hebt nog geen beurs-apparaat geregistreerd.
+            <br /><br />
+            <button class="btn-warning" onclick="setPrimaryDevice()">
+              Dit apparaat instellen als beurs-apparaat
+            </button>
+            <br />
+            <strong style="font-size: 11px">
+              Let op: dit kan niet meer gewijzigd worden!</strong
+            >
+          </div>
+          <div id="qr-not-primary" class="alert alert-error hidden">
+            QR-codes kunnen alleen gegenereerd worden op je beurs-apparaat.
+          </div>
+          <div id="qr-ready" class="hidden">
+            <button class="btn-primary" onclick="generateQr()">
+              Genereer QR Code
+            </button>
+          </div>
+          <div id="qr-display" class="qr-display hidden">
+            <div>
+              QR Code (geldig voor
+              <span class="qr-timer" id="qr-countdown"></span>s)
+            </div>
+            <code id="qr-payload"></code>
+
+            <div style="margin-top: 12px">
+              <button class="btn-success" onclick="simulateScan(false)">
+                Simuleer Scan door Bedrijf
+              </button>
+            </div>
+
+            <div
+              style="
+                margin-top: 16px;
+                padding-top: 16px;
+                border-top: 2px solid #f0f0f0;
+              "
+            >
+              <h4 style="font-size: 13px; margin-bottom: 8px; color: #666">
+                 Test Tampering Detection
+              </h4>
+              <p style="font-size: 12px; color: #999; margin-bottom: 8px">
+                Wijzig de gegevens hieronder en scan opnieuw om te zien dat de
+                HMAC validatie werkt.
+              </p>
+
+              <label
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 4px;
+                "
+              >
+                Student ID:
+              </label>
+              <input
+                id="qr-tamper-student-id"
+                type="text"
+                placeholder="studentId"
+                style="font-size: 12px; margin-bottom: 8px"
+              />
+
+              <label
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 4px;
+                "
+              >
+                HMAC Signature:
+              </label>
+              <input
+                id="qr-tamper-hmac"
+                type="text"
+                placeholder="hmac"
+                style="font-size: 12px; margin-bottom: 8px"
+              />
+
+              <button
+                class="btn-warning"
+                onclick="tamperQrCode()"
+                style="font-size: 12px; padding: 8px; margin-bottom: 8px"
+              >
+                Wijzig Payload
+              </button>
+
+              <button
+                class="btn-danger"
+                onclick="simulateScan(true)"
+                style="font-size: 12px; padding: 8px; margin-bottom: 8px"
+              >
+                Scan Getamperde QR Code
+              </button>
+            </div>
+
+            <div id="scan-msg" style="margin-top: 8px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Scan Overzicht</h3>
+          <div
+            id="handshake-count"
+            style="font-size: 14px; margin-bottom: 8px"
+          ></div>
+          <div id="handshake-list"></div>
+          <button class="btn-secondary" onclick="loadOverview()">
+            Vernieuwen
+          </button>
+        </div>
+
+        <div class="card">
+          <h3>Technisch Log</h3>
+          <div id="log"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentQrPayload = null;
+      let qrTimer = null;
+      let tamperedQrPayload = null;
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function show(id) {
+        $(id).classList.remove("hidden");
+      }
+      function hide(id) {
+        $(id).classList.add("hidden");
+      }
+
+      function msg(id, text, type = "info") {
+        $(id).innerHTML = `<div class="alert alert-${type}">${text}</div>`;
+      }
+
+      function addLog(text) {
+        const log = $("log");
+        const time = new Date().toLocaleTimeString();
+        log.textContent += `[${time}] ${text}\n`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          headers: { "Content-Type": "application/json" },
+          ...opts,
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request mislukt");
+        return data;
+      }
+
+      function bufferToBase64url(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let str = "";
+        for (const b of bytes) str += String.fromCharCode(b);
+        return btoa(str)
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=/g, "");
+      }
+
+      function base64urlToBuffer(base64url) {
+        const base64 = base64url.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      async function registerAccount() {
+        try {
+          const data = await api("/api/auth/register", {
+            method: "POST",
+            body: {
+              displayName: $("reg-name").value,
+              email: $("reg-email").value,
+              password: $("reg-password").value,
+            },
+          });
+          msg(
+            "reg-msg",
+            "Account aangemaakt! Ga verder met stap 2.",
+            "success",
+          );
+          addLog("Account aangemaakt: " + $("reg-email").value);
+
+          $("pk-email").value = $("reg-email").value;
+          $("pk-password").value = $("reg-password").value;
+          show("view-passkey-setup");
+          show("view-login");
+        } catch (e) {
+          msg("reg-msg", e.message, "error");
+        }
+      }
+
+      async function registerPasskey() {
+        try {
+          addLog("Passkey registratie gestart...");
+
+          const options = await api("/webauthn/register/options", {
+            method: "POST",
+            body: {
+              email: $("pk-email").value,
+              password: $("pk-password").value,
+            },
+          });
+
+          addLog("Challenge ontvangen van server");
+
+          const publicKeyOptions = {
+            challenge: base64urlToBuffer(options.challenge),
+            rp: options.rp,
+            user: {
+              id: base64urlToBuffer(options.user.id),
+              name: options.user.name,
+              displayName: options.user.displayName,
+            },
+            pubKeyCredParams: options.pubKeyCredParams,
+            authenticatorSelection: options.authenticatorSelection,
+            timeout: options.timeout,
+            attestation: options.attestation,
+          };
+
+          if (options.excludeCredentials) {
+            publicKeyOptions.excludeCredentials =
+              options.excludeCredentials.map((c) => ({
+                type: c.type,
+                id: base64urlToBuffer(c.id),
+              }));
+          }
+
+          addLog("Wachten op biometrische verificatie...");
+          const credential = await navigator.credentials.create({
+            publicKey: publicKeyOptions,
+          });
+
+          addLog("Passkey aangemaakt door authenticator");
+
+          const response = await api("/webauthn/register", {
+            method: "POST",
+            body: {
+              credentialId: bufferToBase64url(credential.rawId),
+              attestationObject: bufferToBase64url(
+                credential.response.attestationObject,
+              ),
+              clientDataJSON: bufferToBase64url(
+                credential.response.clientDataJSON,
+              ),
+            },
+          });
+
+          const credId = bufferToBase64url(credential.rawId);
+          msg(
+            "pk-msg",
+            `Passkey geregistreerd!<br><span style="font-size:11px;">Credential ID: ${credId.substring(0, 24)}...</span>`,
+            "success",
+          );
+          addLog(
+            "Passkey opgeslagen op server (credential: " +
+              credId.substring(0, 16) +
+              "...)",
+          );
+        } catch (e) {
+          if (e.name === "NotAllowedError") {
+            msg("pk-msg", "Registratie geannuleerd door gebruiker", "error");
+          } else {
+            msg("pk-msg", e.message, "error");
+          }
+          addLog("FOUT: " + e.message);
+        }
+      }
+
+      async function loginWebAuthn() {
+        try {
+          addLog("WebAuthn login gestart...");
+
+          const options = await api("/webauthn/login/options", {
+            method: "POST",
+          });
+
+          addLog("Login challenge ontvangen");
+
+          const publicKeyOptions = {
+            challenge: base64urlToBuffer(options.challenge),
+            rpId: options.rpId,
+            timeout: options.timeout,
+            userVerification: options.userVerification,
+          };
+
+          addLog("Wachten op biometrische verificatie...");
+          const assertion = await navigator.credentials.get({
+            publicKey: publicKeyOptions,
+          });
+
+          addLog("Authenticatie geslaagd door authenticator");
+
+          const credentialId = bufferToBase64url(assertion.rawId);
+
+          const data = await api("/webauthn/login", {
+            method: "POST",
+            body: {
+              credentialId: credentialId,
+              authenticatorData: bufferToBase64url(
+                assertion.response.authenticatorData,
+              ),
+              clientDataJSON: bufferToBase64url(
+                assertion.response.clientDataJSON,
+              ),
+              signature: bufferToBase64url(assertion.response.signature),
+            },
+          });
+
+          addLog(
+            "Ingelogd als " +
+              data.email +
+              " (credential: " +
+              credentialId.substring(0, 16) +
+              "...)",
+          );
+          addLog(
+            "Primair device: " +
+              (data.isPrimaryDevice
+                ? "JA"
+                : data.hasPrimaryDevice
+                  ? "NEE (ander apparaat)"
+                  : "NIET INGESTELD"),
+          );
+
+          showDashboard(data);
+          msg("login-msg", "", "info");
+        } catch (e) {
+          if (e.name === "NotAllowedError") {
+            msg("login-msg", "Login geannuleerd", "error");
+          } else {
+            msg("login-msg", e.message, "error");
+          }
+          addLog("FOUT: " + e.message);
+        }
+      }
+
+      function showDashboard(userData) {
+        hide("view-register");
+        hide("view-passkey-setup");
+        hide("view-login");
+        show("view-dashboard");
+
+        $("dash-name").textContent = userData.displayName;
+        $("dash-email").textContent = userData.email;
+
+        if (userData.isPrimaryDevice) {
+          $("dash-device-badge").innerHTML =
+            '<span class="badge badge-primary"> Primair device</span>';
+        } else {
+          $("dash-device-badge").innerHTML =
+            '<span class="badge badge-secondary"> Secundair device</span>';
+        }
+
+        updateQrSection(userData.hasPrimaryDevice, userData.isPrimaryDevice);
+
+        loadOverview();
+      }
+
+      function updateQrSection(hasPrimary, isPrimary) {
+        hide("qr-no-primary");
+        hide("qr-not-primary");
+        hide("qr-ready");
+        hide("qr-display");
+
+        if (!hasPrimary) {
+          show("qr-no-primary");
+        } else if (!isPrimary) {
+          show("qr-not-primary");
+        } else {
+          show("qr-ready");
+        }
+      }
+
+      async function setPrimaryDevice() {
+        if (
+          !confirm(
+            "Weet je zeker dat je dit apparaat wilt instellen als beurs-apparaat?\n\nDit kan NIET meer gewijzigd worden.",
+          )
+        ) {
+          return;
+        }
+
+        try {
+          const data = await api("/api/device/set-primary", { method: "POST" });
+          addLog("PRIMAIR DEVICE GEREGISTREERD");
+          addLog(
+            "Dit apparaat is nu het enige apparaat waarop QR-codes gegenereerd kunnen worden.",
+          );
+
+          updateQrSection(true, true);
+          $("dash-device-badge").innerHTML =
+            '<span class="badge badge-primary">📱 Primair device</span>';
+        } catch (e) {
+          addLog("FOUT bij primair device registratie: " + e.message);
+          alert(e.message);
+        }
+      }
+
+      async function generateQr() {
+        try {
+          const data = await api("/api/qr/generate");
+          currentQrPayload = data;
+          tamperedQrPayload = null;
+
+          const payloadStr = JSON.stringify(data);
+          $("qr-payload").textContent = payloadStr;
+
+          $("qr-tamper-student-id").value = data.studentId;
+          $("qr-tamper-hmac").value = data.hmac;
+
+          addLog(
+            "QR gegenereerd: studentId=" +
+              data.studentId +
+              ", geldig tot " +
+              new Date(data.expiresAt * 1000).toLocaleTimeString(),
+          );
+
+          hide("qr-ready");
+          show("qr-display");
+          $("scan-msg").innerHTML = "";
+
+          startCountdown(data.expiresAt);
+        } catch (e) {
+          addLog("FOUT: " + e.message);
+          alert(e.message);
+        }
+      }
+
+      function startCountdown(expiresAt) {
+        if (qrTimer) clearInterval(qrTimer);
+
+        qrTimer = setInterval(() => {
+          const remaining = Math.max(
+            0,
+            expiresAt - Math.floor(Date.now() / 1000),
+          );
+          $("qr-countdown").textContent = remaining;
+
+          if (remaining <= 0) {
+            clearInterval(qrTimer);
+            $("qr-countdown").textContent = "0";
+            $("scan-msg").innerHTML =
+              '<div class="alert alert-error">QR code verlopen. Genereer een nieuwe.</div>';
+            addLog("QR code verlopen");
+
+            setTimeout(() => {
+              hide("qr-display");
+              show("qr-ready");
+              currentQrPayload = null;
+            }, 2000);
+          }
+        }, 1000);
+      }
+
+      async function simulateScan(useTampered) {
+        const payloadToScan =
+          useTampered && tamperedQrPayload
+            ? tamperedQrPayload
+            : currentQrPayload;
+
+        if (!payloadToScan) {
+          msg("scan-msg", "Geen geldige QR code", "error");
+          return;
+        }
+
+        addLog("--- SCAN SIMULATIE ---");
+        if (useTampered && tamperedQrPayload) {
+          addLog(" Bedrijf scant GETAMPERDE QR code...");
+          addLog("Originele payload: " + JSON.stringify(currentQrPayload));
+          addLog("Getamperde payload: " + JSON.stringify(tamperedQrPayload));
+        } else {
+          addLog("Bedrijf scant QR code...");
+          addLog("Payload: " + JSON.stringify(payloadToScan));
+        }
+
+        try {
+          const data = await api("/api/handshake/register", {
+            method: "POST",
+            body: payloadToScan,
+          });
+
+          $("scan-msg").innerHTML =
+            '<div class="alert alert-success"> Handshake geregistreerd!</div>';
+          addLog("Handshake geregistreerd! ID: " + data.handshakeId);
+
+          if (qrTimer) clearInterval(qrTimer);
+          setTimeout(() => {
+            hide("qr-display");
+            show("qr-ready");
+            currentQrPayload = null;
+            tamperedQrPayload = null;
+            loadOverview();
+          }, 2000);
+        } catch (e) {
+          $("scan-msg").innerHTML =
+            `<div class="alert alert-error"> ${e.message}</div>`;
+          addLog("SCAN GEWEIGERD: " + e.message);
+        }
+      }
+
+      function tamperQrCode() {
+        if (!currentQrPayload) {
+          alert("Geen QR code gegenereerd");
+          return;
+        }
+
+        const newStudentId = $("qr-tamper-student-id").value.trim();
+        const newHmac = $("qr-tamper-hmac").value.trim();
+
+        if (!newStudentId || !newHmac) {
+          alert("Voer beide velden in");
+          return;
+        }
+
+        tamperedQrPayload = {
+          studentId:
+            newStudentId === currentQrPayload.studentId
+              ? currentQrPayload.studentId
+              : parseInt(newStudentId),
+          timestamp: currentQrPayload.timestamp,
+          hmac: newHmac,
+          expiresAt: currentQrPayload.expiresAt,
+        };
+
+        addLog(" QR Code getampered:");
+        if (newStudentId !== currentQrPayload.studentId) {
+          addLog(
+            "  - Student ID: " +
+              currentQrPayload.studentId +
+              " → " +
+              newStudentId,
+          );
+        }
+        if (newHmac !== currentQrPayload.hmac) {
+          addLog(
+            "  - HMAC: " +
+              currentQrPayload.hmac.substring(0, 20) +
+              "... → " +
+              newHmac.substring(0, 20) +
+              "...",
+          );
+        }
+
+        $("scan-msg").innerHTML =
+          '<div class="alert alert-warning"> QR Code is gewijzigd. Klik "Scan Getamperde QR Code" om te testen.</div>';
+      }
+
+      async function loadOverview() {
+        try {
+          const data = await api("/api/handshake/overview");
+          $("handshake-count").innerHTML =
+            `<strong>${data.count}</strong> handshake(s) geregistreerd`;
+
+          if (data.handshakes.length === 0) {
+            $("handshake-list").innerHTML =
+              '<p style="color:#999;font-size:13px;">Nog geen handshakes.</p>';
+          } else {
+            $("handshake-list").innerHTML = data.handshakes
+              .map(
+                (h) =>
+                  `<div class="handshake-item">
+                    <span>#${h.id}</span>
+                    <span>${new Date(h.scannedAt).toLocaleString("nl-BE")}</span>
+                </div>`,
+              )
+              .join("");
+          }
+        } catch (e) {}
+      }
+
+      async function logout() {
+        await api("/api/auth/logout", { method: "POST" });
+        if (qrTimer) clearInterval(qrTimer);
+        currentQrPayload = null;
+
+        hide("view-dashboard");
+        show("view-register");
+        show("view-passkey-setup");
+        show("view-login");
+
+        $("log").textContent = "";
+        addLog("Uitgelogd");
+      }
+
+      (async function init() {
+        try {
+          const data = await api("/api/auth/me");
+          addLog("Bestaande sessie gevonden: " + data.email);
+          showDashboard(data);
+        } catch (e) {
+          show("view-register");
+          show("view-passkey-setup");
+          show("view-login");
+        }
+
+        if (!window.PublicKeyCredential) {
+          document.body.innerHTML =
+            '<div class="container"><div class="card"><h3>WebAuthn niet ondersteund</h3><p>Deze browser ondersteunt geen WebAuthn. Gebruik een moderne browser (Chrome, Safari, Firefox, Edge).</p></div></div>';
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,65 @@
+# =========================
+# Java / Spring Boot
+# =========================
+
+target/
+*.jar
+*.war
+*.ear
+
+# Maven / Gradle
+.mvn/
+mvnw
+mvnw.cmd
+.gradle/
+build/
+
+# =========================
+# Logs
+# =========================
+
+*.log
+logs/
+
+# =========================
+# IDEs
+# =========================
+
+.vscode/
+.idea/
+*.iml
+
+# Eclipse / STS
+.classpath
+.project
+.settings/
+
+# =========================
+# OS files
+# =========================
+
+.DS_Store
+Thumbs.db
+
+# =========================
+# Environment / secrets
+# =========================
+
+.env
+.env.*
+application-local.properties
+application-dev.properties
+
+# =========================
+# Java compile output
+# =========================
+
+*.class
+
+# =========================
+# Frontend (HTML/CSS assets builds if used)
+# =========================
+
+node_modules/
+dist/
+build/
